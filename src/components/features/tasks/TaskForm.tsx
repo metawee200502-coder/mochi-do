@@ -96,12 +96,13 @@ export function TaskForm({ categories, teammates, tz, task, onSaved, onCancel }:
         </div>
       </fieldset>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="วันที่ส่ง" error={errors.dueDate}>
-          {(p) => <Input {...p} type="date" name="dueDate" defaultValue={due?.date} />}
+      {/* Date gets the wider column; on very narrow phones the two stack so nothing is cut off. */}
+      <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <Field label="วันที่ส่ง" error={errors.dueDate} className="min-w-0">
+          {(p) => <Input {...p} type="date" name="dueDate" defaultValue={due?.date} className="px-3!" />}
         </Field>
-        <Field label="เวลา" error={errors.dueTime} hint="ไม่ใส่ = สิ้นวัน">
-          {(p) => <Input {...p} type="time" name="dueTime" defaultValue={due && due.time !== "23:59" ? due.time : ""} />}
+        <Field label="เวลา" error={errors.dueTime} hint="ไม่ใส่ = สิ้นวัน" className="min-w-0">
+          {(p) => <Input {...p} type="time" name="dueTime" defaultValue={due && due.time !== "23:59" ? due.time : ""} className="px-3!" />}
         </Field>
       </div>
 

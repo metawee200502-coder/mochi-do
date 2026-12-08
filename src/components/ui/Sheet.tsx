@@ -61,7 +61,7 @@ export function Sheet({ open, onClose, title, children, footer, desktop = "cente
           <h2 className="text-xl font-bold">{title}</h2>
           <IconButton icon="x" label="ปิด" onClick={onClose} type="button" />
         </header>
-        <div className="flex-1 overflow-y-auto px-5 pb-5">{children}</div>
+        <div className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-5 pb-5">{children}</div>
         {footer && <footer className="safe-bottom border-t-[1.5px] border-line-soft bg-surface px-5 py-4">{footer}</footer>}
       </div>
     </dialog>
