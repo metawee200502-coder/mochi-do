@@ -1,4 +1,4 @@
-import type { CategoryColorKey } from "@/styles/tokens";
+import type { CategoryColorKey, ThemeKey } from "@/styles/tokens";
 
 export type TaskStatus = "todo" | "doing" | "done";
 export type TaskPriority = "low" | "mid" | "high";
@@ -74,7 +74,7 @@ export interface Profile extends Person {
   email: string;
   timezone: string;
   locale: "th" | "en";
-  theme: "pink" | "lavender" | "mint" | "peach";
+  theme: ThemeKey;
   onboarded: boolean;
 }
 

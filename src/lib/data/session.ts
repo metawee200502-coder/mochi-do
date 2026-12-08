@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import type { Profile } from "@/lib/domain/types";
 import { createClient } from "@/lib/supabase/server";
+import { isTheme } from "@/styles/tokens";
 
 /**
  * The signed-in user's profile. Cached per request, so layouts and pages can all call it.
@@ -30,7 +31,7 @@ export const requireProfile = cache(async (): Promise<Profile> => {
     email: user.email ?? "",
     timezone: data.timezone,
     locale: data.locale === "en" ? "en" : "th",
-    theme: (["pink", "lavender", "mint", "peach"].includes(data.theme) ? data.theme : "pink") as Profile["theme"],
+    theme: isTheme(data.theme) ? data.theme : "pink",
     onboarded: data.onboarded,
   };
 });

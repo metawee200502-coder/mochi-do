@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { AddTaskFab, MobileHeader, MobileTabBar } from "@/components/layout/MobileNav";
 import { InstallBanner } from "@/components/layout/Pwa";
 import { RealtimeRefresher } from "@/components/layout/RealtimeRefresher";
+import { ThemeSync } from "@/components/layout/ThemeSync";
 import { WebSidebar } from "@/components/layout/WebSidebar";
 import { listCategories } from "@/lib/data/categories";
 import { countUnread } from "@/lib/data/notifications";
@@ -35,6 +36,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <AddTaskFab />
       <MobileTabBar />
       <RealtimeRefresher userId={me.id} />
+      <ThemeSync theme={me.theme} />
     </div>
   );
 }

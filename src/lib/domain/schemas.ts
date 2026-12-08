@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { THEMES } from "@/styles/tokens";
 import { CATEGORY_COLORS, TASK_PRIORITIES, TASK_STATUSES } from "./types";
 
 /** Validation shared by forms (client) and Server Actions (server). Messages are shown to users. */
@@ -76,7 +77,8 @@ export const subtaskInputSchema = z.object({ title: trimmed(120, "งานย�
 export const profileInputSchema = z.object({
   nickname: trimmed(40, "ชื่อเล่น"),
   avatarColor: z.enum(CATEGORY_COLORS as [string, ...string[]]),
-  theme: z.enum(["pink", "lavender", "mint", "peach"]),
+  theme: z.enum(THEMES),
+  avatarUrl: z.string().max(500).optional().default(""),
   timezone: z.string().min(1).max(64),
 });
 

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   categoryInputSchema,
@@ -11,9 +12,10 @@ import {
 } from "@/lib/domain/schemas";
 import type { NotificationType } from "@/lib/domain/types";
 import { requireProfile } from "@/lib/data/session";
-import { siteUrl } from "@/lib/supabase/env";
+import { siteUrl, supabaseUrl } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
-import type { CategoryColorKey } from "@/styles/tokens";
+import { isPreset } from "@/components/ui/Mochi";
+import { THEME_COOKIE, type CategoryColorKey } from "@/styles/tokens";
 import { fail, ok, type ActionResult } from "./result";
 
 const refresh = () => revalidatePath("/", "layout");
@@ -70,20 +72,31 @@ export async function updateProfile(_prev: ActionResult | null, form: FormData):
   const parsed = profileInputSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return fail("กรุณาตรวจสอบข้อมูล", fieldErrors(parsed.error));
 
+  const avatarUrl = parsed.data.avatarUrl || null;
+  if (avatarUrl && !isPreset(avatarUrl) && !avatarUrl.startsWith(ownAvatarPrefix(profile.id))) {
+    return fail("รูปโปรไฟล์ไม่ถูกต้อง ลองเลือกใหม่อีกครั้งนะ");
+  }
+
   const supabase = await createClient();
   const { error } = await supabase
     .from("profiles")
     .update({
       nickname: parsed.data.nickname,
       avatar_color: parsed.data.avatarColor as CategoryColorKey,
+      avatar_url: avatarUrl,
       theme: parsed.data.theme,
       timezone: parsed.data.timezone,
     })
     .eq("id", profile.id);
   if (error) return fail("บันทึกโปรไฟล์ไม่สำเร็จ");
+
+  (await cookies()).set(THEME_COOKIE, parsed.data.theme, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
   refresh();
   return ok(undefined, "บันทึกโปรไฟล์แล้ว");
 }
+
+/** Photos may only come from the user's own folder in the public "avatars" bucket. */
+const ownAvatarPrefix = (userId: string) => `${supabaseUrl}/storage/v1/object/public/avatars/${userId}/`;
 
 /* Notification preferences ------------------------------------------------ */
 
