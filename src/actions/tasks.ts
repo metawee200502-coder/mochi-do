@@ -36,9 +36,14 @@ export async function createTask(_prev: ActionResult<{ id: string }> | null, for
   const input = parsed.data;
 
   const supabase = await createClient();
-  const { data: task, error } = await supabase
+  // Make the id here instead of reading it back with .select(): the read-back (INSERT ... RETURNING)
+  // is checked against the "read own or tagged" policy, whose can_view_task() lookup cannot yet see
+  // the row being inserted, so Postgres rejected every new task.
+  const task = { id: crypto.randomUUID() };
+  const { error } = await supabase
     .from("tasks")
     .insert({
+      id: task.id,
       owner_id: profile.id,
       title: input.title,
       note: input.note,
@@ -47,10 +52,11 @@ export async function createTask(_prev: ActionResult<{ id: string }> | null, for
       priority: input.priority as "low" | "mid" | "high",
       due_at: input.dueDate ? localInputToIso(input.dueDate, input.dueTime, profile.timezone) : null,
       remind_before_min: input.dueDate ? (input.remindBeforeMin ?? null) : null,
-    })
-    .select("id")
-    .single();
-  if (error || !task) return fail("บันทึกงานไม่สำเร็จ ลองอีกครั้งนะ");
+    });
+  if (error) {
+    console.error("createTask failed", error);
+    return fail("บันทึกงานไม่สำเร็จ ลองอีกครั้งนะ");
+  }
 
   if (input.assigneeIds.length) {
     const { error: tagError } = await supabase
