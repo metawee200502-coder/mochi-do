@@ -1,8 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
-import { createTask, updateTask } from "@/actions/tasks";
-import type { ActionResult } from "@/actions/result";
+import { useRouter, unstable_rethrow } from "next/navigation";
+import { startTransition, useActionState, useEffect, useState } from "react";
+import { createTask, updateTask, type SavedTask } from "@/actions/tasks";
+import { fail, type ActionResult } from "@/actions/result";
+import { ResultDialog } from "@/components/ui/ResultDialog";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/components/ui/cn";
@@ -20,10 +22,27 @@ interface TaskFormProps {
   tz: string;
   /** Present when editing. */
   task?: Task;
-  /** Called after a successful save, with the task id. */
+  /** Called after a successful save (for a new task: when "OK" is pressed in the popup), with the task id. */
   onSaved?: (id: string) => void;
+  /** New task only: "See details" in the success popup. Defaults to opening /tasks/[id]. */
+  onView?: (id: string) => void;
   onCancel?: () => void;
 }
+
+/** Names of form fields, for listing what is wrong in the error popup. */
+const fieldLabels: Record<string, string> = {
+  title: "ชื่องาน",
+  categoryId: "หมวดหมู่",
+  dueDate: "วันที่ส่ง",
+  dueTime: "เวลา",
+  remindBeforeMin: "เตือนล่วงหน้า",
+  priority: "ความสำคัญ",
+  status: "สถานะ",
+  assigneeIds: "แท็กเพื่อน",
+  subtasks: "งานย่อย",
+  note: "โน้ต",
+};
+const labelFor = (key: string) => fieldLabels[key.split(".")[0] ?? ""] ?? "ข้อมูล";
 
 const reminderOptions = [
   { value: "", label: "ไม่ต้องเตือน" },
@@ -34,10 +53,27 @@ const reminderOptions = [
 ];
 
 /** Add / edit task. The same form is a full page on phones and a side panel on desktop. */
-export function TaskForm({ categories, teammates, tz, task, onSaved, onCancel }: TaskFormProps) {
+export function TaskForm({ categories, teammates, tz, task, onSaved, onView, onCancel }: TaskFormProps) {
   const toast = useToast();
-  const action = task ? updateTask.bind(null, task.id) : createTask;
-  const [state, formAction, pending] = useActionState<ActionResult<{ id: string }> | null, FormData>(action, null);
+  const router = useRouter();
+  const isNew = !task;
+  const save = task ? updateTask.bind(null, task.id) : createTask;
+  // If the request never reaches the server (offline, server down), report that instead of crashing the page.
+  const action = async (prev: ActionResult<SavedTask> | null, form: FormData): Promise<ActionResult<SavedTask>> => {
+    try {
+      return await save(prev, form);
+    } catch (err) {
+      unstable_rethrow(err); // let Next handle redirects (e.g. signed out)
+      return fail(
+        typeof navigator !== "undefined" && !navigator.onLine
+          ? "ไม่มีอินเทอร์เน็ต ต่อเน็ตแล้วกดบันทึกอีกครั้งนะ"
+          : "ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้งในอีกสักครู่นะ",
+      );
+    }
+  };
+  const [state, formAction, pending] = useActionState<ActionResult<SavedTask> | null, FormData>(action, null);
+  const [popupOpen, setPopupOpen] = useState(false);
+  const [submittedTitle, setSubmittedTitle] = useState("");
   const [tagged, setTagged] = useState<Set<string>>(new Set(task?.assignees.map((a) => a.id)));
   const [subtasks, setSubtasks] = useState<string[]>([]);
   const [subtaskDraft, setSubtaskDraft] = useState("");
@@ -45,12 +81,30 @@ export function TaskForm({ categories, teammates, tz, task, onSaved, onCancel }:
   const errors = state && !state.ok ? (state.fieldErrors ?? {}) : {};
 
   useEffect(() => {
-    if (state?.ok && state.data) {
+    if (!state) return;
+    if (isNew) {
+      // New task: every result (success or failure) is shown in a popup.
+      setPopupOpen(true);
+    } else if (state.ok && state.data) {
       toast({ message: state.message ?? "บันทึกแล้ว" });
       onSaved?.(state.data.id);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- react to a new result only
   }, [state]);
+
+  const savedId = state?.ok ? state.data?.id : undefined;
+  const closePopup = () => {
+    setPopupOpen(false);
+    if (savedId) onSaved?.(savedId);
+  };
+  const viewSaved = () => {
+    setPopupOpen(false);
+    if (!savedId) return;
+    if (onView) onView(savedId);
+    else router.push(`/tasks/${savedId}`);
+  };
+  const problems = state && !state.ok ? Object.entries(state.fieldErrors ?? {}).map(([k, msg]) => `${labelFor(k)}: ${msg}`) : [];
+  const warnings = state?.ok ? (state.data?.warnings ?? []) : [];
 
   const addSubtask = () => {
     const title = subtaskDraft.trim();
@@ -60,7 +114,44 @@ export function TaskForm({ categories, teammates, tz, task, onSaved, onCancel }:
   };
 
   return (
-    <form action={formAction} className="flex flex-col gap-5" noValidate>
+    <form
+      // Submit by hand (not action=) so React does not clear what was typed when saving fails.
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (pending) return;
+        const data = new FormData(e.currentTarget);
+        setSubmittedTitle(String(data.get("title") ?? "").trim());
+        startTransition(() => formAction(data));
+      }}
+      className="flex flex-col gap-5"
+      noValidate
+    >
+      {isNew && state && (
+        <ResultDialog
+          open={popupOpen}
+          tone={state.ok ? "success" : "error"}
+          title={state.ok ? (warnings.length ? "เพิ่มงานแล้ว แต่มีบางส่วนไม่สำเร็จ" : "เพิ่มงานสำเร็จ!") : "เพิ่มงานไม่สำเร็จ"}
+          body={state.ok ? <>เพิ่ม “<b className="text-ink">{submittedTitle}</b>” ในรายการงานแล้ว</> : state.error}
+          details={state.ok ? warnings : problems}
+          onClose={closePopup}
+          actions={
+            state.ok ? (
+              <>
+                <Button type="button" variant="secondary" className="flex-1" onClick={viewSaved} icon="eye">
+                  ดูรายละเอียด
+                </Button>
+                <Button type="button" className="flex-1" onClick={closePopup} autoFocus>
+                  ตกลง
+                </Button>
+              </>
+            ) : (
+              <Button type="button" className="flex-1" onClick={closePopup} autoFocus>
+                ตกลง แก้ไขอีกครั้ง
+              </Button>
+            )
+          }
+        />
+      )}
       {state && !state.ok && <FormMessage tone="error">{state.error}</FormMessage>}
 
       <Field label="ชื่องาน" error={errors.title}>

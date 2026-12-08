@@ -6,6 +6,7 @@ import { commentInputSchema, fieldErrors, subtaskInputSchema, taskInputSchema } 
 import type { TaskStatus } from "@/lib/domain/types";
 import { requireProfile } from "@/lib/data/session";
 import { createClient } from "@/lib/supabase/server";
+import { describeDbError } from "./dbError";
 import { fail, ok, type ActionResult } from "./result";
 
 const refresh = () => revalidatePath("/", "layout");
@@ -29,7 +30,9 @@ function readTaskForm(form: FormData) {
   };
 }
 
-export async function createTask(_prev: ActionResult<{ id: string }> | null, form: FormData): Promise<ActionResult<{ id: string }>> {
+export type SavedTask = { id: string; warnings?: string[] };
+
+export async function createTask(_prev: ActionResult<SavedTask> | null, form: FormData): Promise<ActionResult<SavedTask>> {
   const profile = await requireProfile();
   const parsed = taskInputSchema.safeParse(readTaskForm(form));
   if (!parsed.success) return fail("กรุณาตรวจสอบข้อมูลอีกครั้ง", fieldErrors(parsed.error));
@@ -55,23 +58,32 @@ export async function createTask(_prev: ActionResult<{ id: string }> | null, for
     });
   if (error) {
     console.error("createTask failed", error);
-    return fail("บันทึกงานไม่สำเร็จ ลองอีกครั้งนะ");
+    return fail(describeDbError(error));
   }
 
+  // The task itself is saved from here on, so later problems are warnings, not failures.
+  const warnings: string[] = [];
   if (input.assigneeIds.length) {
     const { error: tagError } = await supabase
       .from("task_assignees")
       .insert(input.assigneeIds.map((user_id) => ({ task_id: task.id, user_id })));
-    if (tagError) return fail("บันทึกงานแล้ว แต่แท็กเพื่อนไม่สำเร็จ (แท็กได้เฉพาะคนในทีม)");
+    if (tagError) {
+      console.error("createTask: tagging failed", tagError);
+      warnings.push("แท็กเพื่อนไม่สำเร็จ (แท็กได้เฉพาะคนในทีม) ลองแท็กใหม่ในหน้ารายละเอียดนะ");
+    }
   }
   if (input.subtasks.length) {
-    await supabase
+    const { error: subError } = await supabase
       .from("subtasks")
       .insert(input.subtasks.map((title, i) => ({ task_id: task.id, title, sort_order: i })));
+    if (subError) {
+      console.error("createTask: subtasks failed", subError);
+      warnings.push("บันทึกงานย่อยไม่สำเร็จ ลองเพิ่มใหม่ในหน้ารายละเอียดนะ");
+    }
   }
 
   refresh();
-  return ok({ id: task.id }, "เพิ่มงานแล้ว");
+  return ok({ id: task.id, warnings }, "เพิ่มงานแล้ว");
 }
 
 export async function updateTask(

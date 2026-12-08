@@ -30,6 +30,10 @@ export function AddTaskButton({ categories, teammates, tz }: { categories: Categ
               setOpen(false);
               router.refresh();
             }}
+            onView={(id) => {
+              setOpen(false);
+              router.push(`/tasks/${id}`);
+            }}
           />
         )}
       </Sheet>
