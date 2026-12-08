@@ -15,6 +15,7 @@ import { isoToLocalInput } from "@/lib/domain/dates";
 import { priorityLabel, statusLabel } from "@/lib/domain/tasks";
 import { TASK_PRIORITIES, TASK_STATUSES, type Category, type Person, type Task } from "@/lib/domain/types";
 import { categoryDot } from "./categoryStyle";
+import { QuickCategoryAdd } from "./QuickCategoryAdd";
 
 interface TaskFormProps {
   categories: Category[];
@@ -72,6 +73,10 @@ export function TaskForm({ categories, teammates, tz, task, onSaved, onView, onC
     }
   };
   const [state, formAction, pending] = useActionState<ActionResult<SavedTask> | null, FormData>(action, null);
+  const [categoryId, setCategoryId] = useState(task?.category?.id ?? "");
+  // Categories made with the quick "+ หมวดใหม่" button during this visit (the page data refreshes later).
+  const [addedCategories, setAddedCategories] = useState<Category[]>([]);
+  const allCategories = [...categories, ...addedCategories.filter((a) => !categories.some((c) => c.id === a.id))];
   const [popupOpen, setPopupOpen] = useState(false);
   const [submittedTitle, setSubmittedTitle] = useState("");
   const [tagged, setTagged] = useState<Set<string>>(new Set(task?.assignees.map((a) => a.id)));
@@ -164,18 +169,26 @@ export function TaskForm({ categories, teammates, tz, task, onSaved, onView, onC
         <legend className="mb-2 text-sm font-bold">หมวดหมู่</legend>
         <div className="flex flex-wrap gap-2">
           <label className="cursor-pointer">
-            <input type="radio" name="categoryId" value="" defaultChecked={!task?.category} className="peer sr-only" />
+            <input
+              type="radio"
+              name="categoryId"
+              value=""
+              checked={categoryId === ""}
+              onChange={() => setCategoryId("")}
+              className="peer sr-only"
+            />
             <span className="inline-flex h-10 items-center rounded-chip border-[1.5px] border-line bg-surface px-4 text-sm font-bold peer-checked:border-2 peer-checked:border-ink peer-checked:bg-primary peer-focus-visible:outline-3 peer-focus-visible:outline-focus">
               ไม่ระบุ
             </span>
           </label>
-          {categories.map((c) => (
+          {allCategories.map((c) => (
             <label key={c.id} className="cursor-pointer">
               <input
                 type="radio"
                 name="categoryId"
                 value={c.id}
-                defaultChecked={task?.category?.id === c.id}
+                checked={categoryId === c.id}
+                onChange={() => setCategoryId(c.id)}
                 className="peer sr-only"
               />
               <span className="inline-flex h-10 items-center gap-2 rounded-chip border-[1.5px] border-line bg-surface px-4 text-sm font-bold peer-checked:border-2 peer-checked:border-ink peer-checked:bg-primary peer-focus-visible:outline-3 peer-focus-visible:outline-focus">
@@ -184,6 +197,14 @@ export function TaskForm({ categories, teammates, tz, task, onSaved, onView, onC
               </span>
             </label>
           ))}
+          <QuickCategoryAdd
+            existing={allCategories}
+            onAdded={(c) => {
+              setAddedCategories((list) => [...list, c]);
+              setCategoryId(c.id);
+              toast({ message: `เพิ่มหมวด “${c.name}” แล้ว` });
+            }}
+          />
         </div>
       </fieldset>
 

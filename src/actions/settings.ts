@@ -10,37 +10,62 @@ import {
   profileInputSchema,
   teamNameSchema,
 } from "@/lib/domain/schemas";
-import type { NotificationType } from "@/lib/domain/types";
+import type { Category, NotificationType } from "@/lib/domain/types";
 import { requireProfile } from "@/lib/data/session";
 import { siteUrl, supabaseUrl } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { isPreset } from "@/components/ui/Mochi";
 import { THEME_COOKIE, type CategoryColorKey } from "@/styles/tokens";
+import { describeDbError } from "./dbError";
 import { fail, ok, type ActionResult } from "./result";
 
 const refresh = () => revalidatePath("/", "layout");
 
 /* Categories ------------------------------------------------------------- */
 
-export async function createCategory(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+/** Shared by the settings page and the quick "new category" button in the task form. */
+async function insertCategory(input: { name: unknown; colorKey: unknown }): Promise<ActionResult<Category>> {
   const profile = await requireProfile();
-  const parsed = categoryInputSchema.safeParse(Object.fromEntries(form));
+  const parsed = categoryInputSchema.safeParse(input);
   if (!parsed.success) return fail("กรุณาตรวจสอบข้อมูล", fieldErrors(parsed.error));
 
   const supabase = await createClient();
-  const { count } = await supabase
-    .from("categories")
-    .select("id", { count: "exact", head: true })
-    .eq("owner_id", profile.id);
+  const { data: existing } = await supabase.from("categories").select("name").eq("owner_id", profile.id);
+  const name = parsed.data.name;
+  if ((existing ?? []).some((c) => c.name.trim().toLowerCase() === name.toLowerCase())) {
+    return fail(`มีหมวด “${name}” อยู่แล้ว`, { name: `มีหมวด “${name}” อยู่แล้ว` });
+  }
+
+  const category: Category = {
+    id: crypto.randomUUID(),
+    name,
+    colorKey: parsed.data.colorKey as CategoryColorKey,
+    sortOrder: existing?.length ?? 0,
+    taskCount: 0,
+  };
   const { error } = await supabase.from("categories").insert({
+    id: category.id,
     owner_id: profile.id,
-    name: parsed.data.name,
-    color_key: parsed.data.colorKey as CategoryColorKey,
-    sort_order: count ?? 0,
+    name: category.name,
+    color_key: category.colorKey,
+    sort_order: category.sortOrder,
   });
-  if (error) return fail("เพิ่มหมวดไม่สำเร็จ");
+  if (error) {
+    console.error("createCategory failed", error);
+    return fail(`เพิ่มหมวดไม่สำเร็จ: ${describeDbError(error)}`);
+  }
   refresh();
-  return ok(undefined, "เพิ่มหมวดแล้ว");
+  return ok(category, "เพิ่มหมวดแล้ว");
+}
+
+export async function createCategory(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const res = await insertCategory({ name: form.get("name") ?? "", colorKey: form.get("colorKey") ?? "" });
+  return res.ok ? ok(undefined, res.message) : res;
+}
+
+/** Quick add from the task form: returns the new category so the form can select it straight away. */
+export async function quickCreateCategory(name: string, colorKey: string): Promise<ActionResult<Category>> {
+  return insertCategory({ name, colorKey });
 }
 
 export async function updateCategory(id: string, _prev: ActionResult | null, form: FormData): Promise<ActionResult> {
