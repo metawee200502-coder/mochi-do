@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens — "Milk-Pink Sticker".
+ * This is the single source of truth for colours, type, radii and shadows.
+ * Tailwind v4 turns every --color-*, --radius-*, --shadow-* and --font-* below into utilities
+ * (bg-primary, text-ink-muted, rounded-card, shadow-sticker, font-heading …).
+ * Never hard-code a hex or px value in a component: add a token here instead.
+ * JS-side copies (charts, manifest) live in src/styles/tokens.ts.
+ */
+@theme {
+  /* Surfaces & text */
+  --color-app: #fff5f8;
+  --color-surface: #ffffff;
+  --color-surface-soft: #fff9fb;
+  --color-ink: #3d2433;
+  --color-ink-muted: #6b4a5c;
+  --color-ink-faint: #9c7a8b;
+  --color-line: #f2cada;
+  --color-line-soft: #f6dce6;
+  --color-line-strong: #e3a9c1;
+
+  /* Brand */
+  --color-primary: #ff9ec0;
+  --color-primary-soft: #ffe3ee;
+  --color-primary-ink: #8a1f4e;
+  --color-focus: #b3478a;
+  --color-danger: #a3203a;
+  --color-danger-soft: #ffe1e6;
+
+  /* Categories (background / text pairs, all ≥ 4.5:1) */
+  --color-study: #eae1ff;
+  --color-study-ink: #4b3a8c;
+  --color-work: #ffd9e7;
+  --color-work-ink: #8a1f4e;
+  --color-personal: #d5f2e3;
+  --color-personal-ink: #1f6b4a;
+  --color-health: #fff0c2;
+  --color-health-ink: #7a5600;
+  --color-sky: #cfe6ff;
+  --color-sky-ink: #1e4f80;
+
+  /* Status */
+  --color-todo: #f3ecf7;
+  --color-todo-ink: #5b4a63;
+  --color-doing: #fff0c2;
+  --color-doing-ink: #6e4d00;
+  --color-done: #d5f2e3;
+  --color-done-ink: #17553a;
+
+  /* Type */
+  --font-heading: var(--font-mali), "Mali", cursive;
+  --font-sans: var(--font-anuphan), "Anuphan", system-ui, sans-serif;
+
+  /* Shape */
+  --radius-chip: 999px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-card: 24px;
+  --radius-panel: 28px;
+
+  /* Depth */
+  --shadow-sticker: 0 3px 0 var(--color-ink);
+  --shadow-sticker-pressed: 0 1px 0 var(--color-ink);
+  --shadow-float: 0 12px 32px -12px rgb(61 36 51 / 0.35);
+
+  /* Breakpoints (mobile-first): md = tablet, xl = desktop */
+  --breakpoint-md: 768px;
+  --breakpoint-xl: 1200px;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-app font-sans text-ink antialiased;
+    min-height: 100dvh;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-heading;
+  }
+
+  a {
+    @apply text-primary-ink;
+  }
+
+  /* One visible focus style for every interactive element. */
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* iOS zooms into inputs below 16px; keep form text at 16px on phones. */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+@utility press {
+  transition: transform 80ms ease, box-shadow 80ms ease;
+  &:active {
+    transform: translateY(2px);
+    box-shadow: var(--shadow-sticker-pressed);
+  }
+}
