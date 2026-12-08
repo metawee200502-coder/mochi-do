@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { categoryTag } from "@/components/features/tasks/categoryStyle";
-import { CommentThread, OwnerActions, StatusSwitcher, SubtaskList } from "@/components/features/tasks/TaskDetailParts";
+import { SubtaskList } from "@/components/features/tasks/SubtaskList";
+import { CommentThread, OwnerActions, StatusSwitcher } from "@/components/features/tasks/TaskDetailParts";
 import { DueLabel } from "@/components/features/tasks/TaskBits";
 import { Avatar } from "@/components/ui/Avatar";
 import { Pill } from "@/components/ui/Chip";
@@ -42,9 +43,11 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
   const [task, categories, teammates] = await Promise.all([getTask(id), listCategories(me.id), listTeammates(me.id)]);
   const isOwner = task.ownerId === me.id;
   const subtaskPct = task.subtasks.length ? (task.subtasks.filter((s) => s.done).length / task.subtasks.length) * 100 : 0;
+  const members = [task.owner, ...task.assignees.filter((a) => a.id !== task.owner.id)];
 
   return (
-    <div className="flex flex-col gap-5">
+    // Phone: extra bottom space so the last card scrolls clear of the sticky status bar.
+    <div className="flex flex-col gap-5 pb-24 md:pb-0">
       <nav aria-label="เส้นทาง" className="flex items-center gap-1 text-sm font-semibold">
         <Link href="/tasks" className="inline-flex items-center gap-1">
           <Icon name="chevronLeft" size={16} />
@@ -84,7 +87,7 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
 
           <Card className="flex flex-col gap-3">
             {task.subtasks.length > 0 && <ProgressBar value={subtaskPct} label="ความคืบหน้างานย่อย" />}
-            <SubtaskList taskId={task.id} subtasks={task.subtasks} canEdit={isOwner} />
+            <SubtaskList taskId={task.id} subtasks={task.subtasks} members={members} meId={me.id} isOwner={isOwner} />
           </Card>
 
           <Card>
@@ -117,9 +120,9 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
             ) : (
               <ul className="flex flex-col gap-2">
                 {task.assignees.map((p) => (
-                  <li key={p.id} className="flex items-center gap-3 font-semibold">
-                    <Avatar person={p} />
-                    {p.id === me.id ? "คุณ" : p.nickname}
+                  <li key={p.id} className="flex min-w-0 items-center gap-3 font-semibold">
+                    <Avatar person={p} className="shrink-0" />
+                    <span className="min-w-0 truncate">{p.id === me.id ? "คุณ" : p.nickname}</span>
                   </li>
                 ))}
               </ul>

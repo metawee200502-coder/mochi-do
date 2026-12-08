@@ -63,15 +63,7 @@ export async function createTask(_prev: ActionResult<SavedTask> | null, form: Fo
 
   // The task itself is saved from here on, so later problems are warnings, not failures.
   const warnings: string[] = [];
-  if (input.assigneeIds.length) {
-    const { error: tagError } = await supabase
-      .from("task_assignees")
-      .insert(input.assigneeIds.map((user_id) => ({ task_id: task.id, user_id })));
-    if (tagError) {
-      console.error("createTask: tagging failed", tagError);
-      warnings.push("แท็กเพื่อนไม่สำเร็จ (แท็กได้เฉพาะคนในทีม) ลองแท็กใหม่ในหน้ารายละเอียดนะ");
-    }
-  }
+  // Subtasks before tags: friends get one "tagged" notification, not one per starting subtask.
   if (input.subtasks.length) {
     const { error: subError } = await supabase
       .from("subtasks")
@@ -79,6 +71,15 @@ export async function createTask(_prev: ActionResult<SavedTask> | null, form: Fo
     if (subError) {
       console.error("createTask: subtasks failed", subError);
       warnings.push("บันทึกงานย่อยไม่สำเร็จ ลองเพิ่มใหม่ในหน้ารายละเอียดนะ");
+    }
+  }
+  if (input.assigneeIds.length) {
+    const { error: tagError } = await supabase
+      .from("task_assignees")
+      .insert(input.assigneeIds.map((user_id) => ({ task_id: task.id, user_id })));
+    if (tagError) {
+      console.error("createTask: tagging failed", tagError);
+      warnings.push("แท็กเพื่อนไม่สำเร็จ (แท็กได้เฉพาะคนในทีม) ลองแท็กใหม่ในหน้ารายละเอียดนะ");
     }
   }
 
@@ -150,31 +151,55 @@ export async function restoreTask(id: string): Promise<ActionResult> {
   return ok();
 }
 
-export async function addSubtask(taskId: string, title: string): Promise<ActionResult> {
+const subtaskError = (error: { code?: string; message?: string }, what: string) =>
+  error.code === "23514" && error.message?.includes("assignee")
+    ? "มอบงานย่อยได้เฉพาะคนที่อยู่ในงานนี้ (เจ้าของงานหรือคนที่ถูกแท็ก)"
+    : `${what}ไม่สำเร็จ: ${describeDbError(error)}`;
+
+/** Anyone on the task (owner or tagged) can add a subtask, optionally giving it to someone on the task. */
+export async function addSubtask(taskId: string, title: string, assigneeId: string | null = null): Promise<ActionResult> {
   const parsed = subtaskInputSchema.safeParse({ title });
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "ข้อมูลไม่ถูกต้อง");
   const supabase = await createClient();
   const { count } = await supabase.from("subtasks").select("id", { count: "exact", head: true }).eq("task_id", taskId);
   const { error } = await supabase
     .from("subtasks")
-    .insert({ task_id: taskId, title: parsed.data.title, sort_order: count ?? 0 });
-  if (error) return fail("เพิ่มงานย่อยไม่สำเร็จ");
+    .insert({ task_id: taskId, title: parsed.data.title, sort_order: count ?? 0, assignee_id: assigneeId || null });
+  if (error) {
+    console.error("addSubtask failed", error);
+    return fail(subtaskError(error, "เพิ่มงานย่อย"));
+  }
   refresh();
   return ok();
 }
 
 export async function toggleSubtask(id: string, done: boolean): Promise<ActionResult> {
   const supabase = await createClient();
-  const { error } = await supabase.from("subtasks").update({ done }).eq("id", id);
-  if (error) return fail("อัปเดตงานย่อยไม่สำเร็จ");
+  const { data, error } = await supabase.from("subtasks").update({ done }).eq("id", id).select("id");
+  if (error) return fail(subtaskError(error, "อัปเดตงานย่อย"));
+  if (!data?.length) return fail("อัปเดตงานย่อยไม่สำเร็จ (ติ๊กได้เฉพาะคนที่อยู่ในงานนี้)");
+  refresh();
+  return ok();
+}
+
+/** Give a subtask to someone on the task, or back to "anyone" with null. */
+export async function setSubtaskAssignee(id: string, assigneeId: string | null): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("subtasks").update({ assignee_id: assigneeId }).eq("id", id).select("id");
+  if (error) {
+    console.error("setSubtaskAssignee failed", error);
+    return fail(subtaskError(error, "มอบงานย่อย"));
+  }
+  if (!data?.length) return fail("มอบงานย่อยไม่สำเร็จ (ทำได้เฉพาะคนที่อยู่ในงานนี้)");
   refresh();
   return ok();
 }
 
 export async function deleteSubtask(id: string): Promise<ActionResult> {
   const supabase = await createClient();
-  const { error } = await supabase.from("subtasks").delete().eq("id", id);
-  if (error) return fail("ลบงานย่อยไม่สำเร็จ");
+  const { data, error } = await supabase.from("subtasks").delete().eq("id", id).select("id");
+  if (error) return fail(subtaskError(error, "ลบงานย่อย"));
+  if (!data?.length) return fail("ลบได้เฉพาะเจ้าของงานหรือคนที่เพิ่มงานย่อยนี้");
   refresh();
   return ok();
 }

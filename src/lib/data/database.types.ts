@@ -7,7 +7,9 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 type CategoryColor = "study" | "work" | "personal" | "health" | "sky";
 type TaskStatus = "todo" | "doing" | "done";
 type TaskPriority = "low" | "mid" | "high";
-type NotificationType = "due_soon" | "overdue" | "tagged" | "commented" | "status_changed";
+type NotificationType =
+  | "due_soon" | "overdue" | "tagged" | "commented" | "status_changed"
+  | "subtask_added" | "subtask_assigned" | "subtask_done";
 
 type FK<Name extends string, Column extends string, Ref extends string> = {
   foreignKeyName: Name;
@@ -116,6 +118,10 @@ export interface Database {
           title: string;
           done: boolean;
           sort_order: number;
+          created_by: string | null;
+          assignee_id: string | null;
+          done_by: string | null;
+          done_at: string | null;
           created_at: string;
           updated_at: string;
         },

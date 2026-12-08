@@ -73,7 +73,8 @@ export function MobileTabBar() {
 /** Phone-only floating "add task" button, above the tab bar, in thumb reach. */
 export function AddTaskFab() {
   const pathname = usePathname();
-  if (pathname.startsWith("/tasks/new") || pathname.startsWith("/settings")) return null;
+  // Hidden on a task's own page (and /tasks/new): there the status bar sits at the bottom and the button would cover it.
+  if (/^\/tasks\/[^/]+/.test(pathname) || pathname.startsWith("/settings")) return null;
   return (
     <Link
       href="/tasks/new"

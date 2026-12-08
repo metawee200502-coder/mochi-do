@@ -2,17 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useOptimistic, useRef, useState, useTransition } from "react";
-import { addComment, addSubtask, deleteSubtask, deleteTask, restoreTask, setTaskStatus, toggleSubtask } from "@/actions/tasks";
+import { addComment, deleteTask, restoreTask, setTaskStatus } from "@/actions/tasks";
 import type { ActionResult } from "@/actions/result";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/components/ui/cn";
-import { Icon } from "@/components/ui/Icon";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
 import { formatRelative } from "@/lib/domain/dates";
 import { statusLabel } from "@/lib/domain/tasks";
-import { TASK_STATUSES, type Category, type Comment, type Person, type Subtask, type TaskDetail, type TaskStatus } from "@/lib/domain/types";
+import { TASK_STATUSES, type Category, type Comment, type Person, type TaskDetail, type TaskStatus } from "@/lib/domain/types";
 import { statusPill } from "./categoryStyle";
 import { TaskForm } from "./TaskForm";
 
@@ -45,88 +44,6 @@ export function StatusSwitcher({ taskId, status }: { taskId: string; status: Tas
         </button>
       ))}
     </div>
-  );
-}
-
-export function SubtaskList({ taskId, subtasks, canEdit }: { taskId: string; subtasks: Subtask[]; canEdit: boolean }) {
-  const [items, setOptimistic] = useOptimistic(subtasks);
-  const [, startTransition] = useTransition();
-  const [draft, setDraft] = useState("");
-  const toast = useToast();
-  const done = items.filter((s) => s.done).length;
-
-  return (
-    <section aria-labelledby="subtasks-title" className="flex flex-col gap-3">
-      <h2 id="subtasks-title" className="flex items-center gap-2 text-lg font-bold">
-        งานย่อย <span className="font-sans text-sm text-ink-muted">{done}/{items.length}</span>
-      </h2>
-      {items.length > 0 && (
-        <ul className="flex flex-col gap-1">
-          {items.map((s) => (
-            <li key={s.id} className="flex items-center gap-2 rounded-md hover:bg-surface-soft">
-              <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-3 px-2">
-                <input
-                  type="checkbox"
-                  checked={s.done}
-                  disabled={!canEdit}
-                  onChange={(e) =>
-                    startTransition(async () => {
-                      setOptimistic((list) => list.map((x) => (x.id === s.id ? { ...x, done: e.target.checked } : x)));
-                      await toggleSubtask(s.id, e.target.checked);
-                    })
-                  }
-                  className="size-5 accent-[var(--color-done-ink)]"
-                />
-                <span className={cn("text-[15px]", s.done && "text-ink-muted line-through")}>{s.title}</span>
-              </label>
-              {canEdit && (
-                <button
-                  type="button"
-                  aria-label={`ลบงานย่อย ${s.title}`}
-                  onClick={() =>
-                    startTransition(async () => {
-                      setOptimistic((list) => list.filter((x) => x.id !== s.id));
-                      await deleteSubtask(s.id);
-                    })
-                  }
-                  className="grid size-10 place-items-center rounded-sm text-ink-muted hover:text-danger"
-                >
-                  <Icon name="x" size={16} />
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {canEdit && (
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const title = draft.trim();
-            if (!title) return;
-            setDraft("");
-            startTransition(async () => {
-              setOptimistic((list) => [...list, { id: `tmp-${Date.now()}`, title, done: false }]);
-              const res = await addSubtask(taskId, title);
-              if (!res.ok) toast({ message: res.error });
-            });
-          }}
-        >
-          <input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder="เพิ่มงานย่อย…"
-            aria-label="เพิ่มงานย่อย"
-            maxLength={120}
-            className="h-11 flex-1 rounded-md border-[1.5px] border-line bg-surface px-4"
-          />
-          <Button type="submit" variant="secondary" icon="plus">
-            เพิ่ม
-          </Button>
-        </form>
-      )}
-    </section>
   );
 }
 

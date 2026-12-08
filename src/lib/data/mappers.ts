@@ -26,7 +26,7 @@ export const TASK_SELECT = `
 export const TASK_DETAIL_SELECT = `
   ${TASK_SELECT},
   owner:profiles!tasks_owner_id_fkey(${PERSON_COLUMNS}),
-  subtask_list:subtasks(id, title, done, sort_order),
+  subtask_list:subtasks(id, title, done, sort_order, assignee_id, done_by, created_by),
   comments(id, body, created_at, author:profiles!comments_author_id_fkey(${PERSON_COLUMNS}))
 `;
 
@@ -62,7 +62,15 @@ export interface TaskRow {
 
 export interface TaskDetailRow extends TaskRow {
   owner: PersonRow;
-  subtask_list: { id: string; title: string; done: boolean; sort_order: number }[];
+  subtask_list: {
+    id: string;
+    title: string;
+    done: boolean;
+    sort_order: number;
+    assignee_id: string | null;
+    done_by: string | null;
+    created_by: string | null;
+  }[];
   comments: { id: string; body: string; created_at: string; author: PersonRow }[];
 }
 
@@ -113,6 +121,9 @@ export const toSubtask = (r: TaskDetailRow["subtask_list"][number]): Subtask => 
   id: r.id,
   title: r.title,
   done: r.done,
+  assigneeId: r.assignee_id,
+  doneById: r.done_by,
+  createdById: r.created_by,
 });
 
 export const toComment = (r: TaskDetailRow["comments"][number]): Comment => ({

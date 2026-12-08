@@ -2,7 +2,9 @@ import type { CategoryColorKey, ThemeKey } from "@/styles/tokens";
 
 export type TaskStatus = "todo" | "doing" | "done";
 export type TaskPriority = "low" | "mid" | "high";
-export type NotificationType = "due_soon" | "overdue" | "tagged" | "commented" | "status_changed";
+export type NotificationType =
+  | "due_soon" | "overdue" | "tagged" | "commented" | "status_changed"
+  | "subtask_added" | "subtask_assigned" | "subtask_done";
 export type ReportRange = "week" | "month" | "year";
 
 export const TASK_STATUSES: readonly TaskStatus[] = ["todo", "doing", "done"];
@@ -28,6 +30,11 @@ export interface Subtask {
   id: string;
   title: string;
   done: boolean;
+  /** Person on the task who should do it (null = anyone). */
+  assigneeId: string | null;
+  /** Who ticked it, when done. */
+  doneById: string | null;
+  createdById: string | null;
 }
 
 export interface Comment {
@@ -65,7 +72,7 @@ export interface AppNotification {
   type: NotificationType;
   taskId: string | null;
   actor: Person | null;
-  payload: { title?: string; excerpt?: string; status?: TaskStatus; due_at?: string };
+  payload: { title?: string; excerpt?: string; status?: TaskStatus; due_at?: string; subtask?: string };
   readAt: string | null;
   createdAt: string;
 }

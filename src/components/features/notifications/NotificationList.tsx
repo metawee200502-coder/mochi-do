@@ -18,6 +18,9 @@ const icon: Record<NotificationType, IconName> = {
   tagged: "tag",
   commented: "send",
   status_changed: "check",
+  subtask_added: "plus",
+  subtask_assigned: "user",
+  subtask_done: "check",
 };
 
 function message(n: AppNotification): string {
@@ -34,6 +37,12 @@ function message(n: AppNotification): string {
       return `${who} แสดงความเห็นใน ${title}${n.payload.excerpt ? `: ${n.payload.excerpt}` : ""}`;
     case "status_changed":
       return `${who} เปลี่ยนสถานะ ${title} เป็น “${n.payload.status ? statusLabel[n.payload.status] : "-"}”`;
+    case "subtask_added":
+      return `${who} เพิ่มงานย่อย “${n.payload.subtask ?? ""}” ใน ${title}`;
+    case "subtask_assigned":
+      return `${who} มอบงานย่อย “${n.payload.subtask ?? ""}” ให้คุณทำ ใน ${title}`;
+    case "subtask_done":
+      return `${who} ทำงานย่อย “${n.payload.subtask ?? ""}” เสร็จแล้ว ใน ${title}`;
   }
 }
 

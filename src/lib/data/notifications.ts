@@ -7,8 +7,8 @@ export type NotificationFilter = "all" | "unread" | "due" | "tag" | "status";
 
 const typesFor: Record<Exclude<NotificationFilter, "all" | "unread">, NotificationType[]> = {
   due: ["due_soon", "overdue"],
-  tag: ["tagged", "commented"],
-  status: ["status_changed"],
+  tag: ["tagged", "commented", "subtask_added", "subtask_assigned"],
+  status: ["status_changed", "subtask_done"],
 };
 
 export async function listNotifications(userId: string, filter: NotificationFilter = "all"): Promise<AppNotification[]> {
@@ -47,6 +47,9 @@ export async function getNotificationPrefs(userId: string): Promise<Record<Notif
     tagged: true,
     commented: true,
     status_changed: true,
+    subtask_added: true,
+    subtask_assigned: true,
+    subtask_done: true,
   };
   for (const p of data ?? []) prefs[p.type] = p.enabled;
   return prefs;
