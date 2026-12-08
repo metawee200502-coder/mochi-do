@@ -7,7 +7,7 @@ import { WebSidebar } from "@/components/layout/WebSidebar";
 import { listCategories } from "@/lib/data/categories";
 import { countUnread } from "@/lib/data/notifications";
 import { listTeammates } from "@/lib/data/people";
-import { requireProfile } from "@/lib/data/session";
+import { isAdmin, markSeen, requireProfile } from "@/lib/data/session";
 
 /**
  * App shell for every signed-in page.
@@ -17,15 +17,17 @@ import { requireProfile } from "@/lib/data/session";
  */
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const me = await requireProfile();
-  const [categories, teammates, unread] = await Promise.all([
+  const [categories, teammates, unread, admin] = await Promise.all([
     listCategories(me.id),
     listTeammates(me.id),
     countUnread(me.id),
+    isAdmin(),
+    markSeen(),
   ]);
 
   return (
     <div className="flex min-h-dvh">
-      <WebSidebar me={me} categories={categories} teammates={teammates} unread={unread} />
+      <WebSidebar me={me} categories={categories} teammates={teammates} unread={unread} isAdmin={admin} />
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileHeader me={me} unread={unread} />
         <main id="main" className="mx-auto w-full max-w-[1200px] flex-1 px-4 pt-4 pb-32 md:px-8 md:pt-8 md:pb-12">

@@ -166,6 +166,27 @@ export interface Database {
       join_team_by_code: { Args: { p_code: string }; Returns: "joined" | "requested" };
       set_team_join_approval: { Args: { p_team_id: string; p_requires_approval: boolean }; Returns: undefined };
       respond_join_request: { Args: { p_team_id: string; p_user_id: string; p_approve: boolean }; Returns: undefined };
+      is_app_admin: { Args: Record<never, never>; Returns: boolean };
+      touch_last_seen: { Args: Record<never, never>; Returns: undefined };
+      admin_overview: { Args: Record<never, never>; Returns: Json };
+      admin_popular_categories: { Args: { p_limit?: number }; Returns: { name: string; users: number; tasks: number }[] };
+      admin_list_users: {
+        Args: Record<never, never>;
+        Returns: {
+          id: string;
+          nickname: string;
+          email: string;
+          avatar_color: CategoryColor;
+          avatar_url: string | null;
+          created_at: string;
+          last_seen_at: string | null;
+          last_sign_in_at: string | null;
+          task_count: number;
+          done_count: number;
+          categories: Json;
+          is_admin: boolean;
+        }[];
+      };
     };
     Enums: {
       task_status: TaskStatus;

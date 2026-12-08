@@ -35,3 +35,23 @@ export const requireProfile = cache(async (): Promise<Profile> => {
     onboarded: data.onboarded,
   };
 });
+
+/**
+ * Whether the signed-in user may open /admin (listed in public.app_admins).
+ * False if the admin migration has not been run yet. Cached per request.
+ */
+export const isAdmin = cache(async (): Promise<boolean> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("is_app_admin");
+  return !error && data === true;
+});
+
+/** Records "last online" for the admin dashboard. Never breaks the page if it fails. */
+export async function markSeen(): Promise<void> {
+  try {
+    const supabase = await createClient();
+    await supabase.rpc("touch_last_seen");
+  } catch {
+    // Not important enough to fail a page load.
+  }
+}
