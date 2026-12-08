@@ -4,7 +4,22 @@ import type { Database } from "@/lib/data/database.types";
 import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from "./env";
 
 /** Pages anyone can open without signing in. */
-const PUBLIC_PATHS = ["/login", "/signup", "/reset-password", "/auth", "/welcome", "/setup", "/offline", "/invite", "/join", "/privacy"];
+const PUBLIC_PATHS = [
+  "/login",
+  "/signup",
+  "/reset-password",
+  "/auth",
+  "/welcome",
+  "/setup",
+  "/offline",
+  "/invite",
+  "/join",
+  "/privacy",
+  "/admin/login",
+];
+
+/** The admin app (/admin) is separate: it has its own sign-in page and never shows the welcome screens. */
+const isAdminPath = (path: string) => path === "/admin" || path.startsWith("/admin/");
 
 const isPublic = (path: string) => PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
 
@@ -38,6 +53,17 @@ export async function updateSession(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
+  if (!user && isAdminPath(path) && !isPublic(path)) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/admin/login";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+
+  if (user && path === "/admin/login") {
+    return NextResponse.redirect(new URL("/admin", request.url));
+  }
 
   if (!user && !isPublic(path)) {
     const url = request.nextUrl.clone();

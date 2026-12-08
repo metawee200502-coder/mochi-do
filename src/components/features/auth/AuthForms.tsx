@@ -59,12 +59,27 @@ function Divider() {
   );
 }
 
-export function LoginForm({ next, error }: { next?: string; error?: string }) {
+interface LoginFormProps {
+  next?: string;
+  error?: string;
+  title?: string;
+  subtitle?: string;
+  /** The admin sign-in page hides "sign up" (admins are added in the database). */
+  showSignup?: boolean;
+}
+
+export function LoginForm({
+  next,
+  error,
+  title = "ยินดีต้อนรับกลับ",
+  subtitle = "เข้าสู่ระบบเพื่อดูงานของคุณ",
+  showSignup = true,
+}: LoginFormProps) {
   const [state, action, pending] = useActionState<ActionResult | null, FormData>(login, null);
   const fe = state && !state.ok ? (state.fieldErrors ?? {}) : {};
   return (
     <>
-      <Heading title="ยินดีต้อนรับกลับ" subtitle="เข้าสู่ระบบเพื่อดูงานของคุณ" />
+      <Heading title={title} subtitle={subtitle} />
       <GoogleButton next={next} />
       <Divider />
       <form action={action} className="flex flex-col gap-4" noValidate>
@@ -84,9 +99,11 @@ export function LoginForm({ next, error }: { next?: string; error?: string }) {
           เข้าสู่ระบบ
         </Button>
       </form>
-      <p className="mt-6 text-center text-sm">
-        ยังไม่มีบัญชี? <Link href="/signup" className="font-bold">สมัครฟรี</Link>
-      </p>
+      {showSignup && (
+        <p className="mt-6 text-center text-sm">
+          ยังไม่มีบัญชี? <Link href="/signup" className="font-bold">สมัครฟรี</Link>
+        </p>
+      )}
     </>
   );
 }

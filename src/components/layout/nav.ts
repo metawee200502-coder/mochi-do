@@ -17,9 +17,6 @@ export const sidebarNav: NavItem[] = [
   { href: "/settings", label: "ตั้งค่า", icon: "settings" },
 ];
 
-/** Shown only to admins (sidebar, and a card on the settings page for phones). */
-export const adminNav: NavItem = { href: "/admin", label: "แอดมิน", icon: "users" };
-
 /** Phone tab bar (design: TabBar, 5 tabs). */
 export const tabNav: NavItem[] = [
   { href: "/dashboard", label: "หน้าแรก", icon: "home" },

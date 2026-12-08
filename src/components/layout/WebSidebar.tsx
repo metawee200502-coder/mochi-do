@@ -8,7 +8,7 @@ import { cn } from "@/components/ui/cn";
 import { Icon } from "@/components/ui/Icon";
 import type { Category, Person } from "@/lib/domain/types";
 import { categoryDot } from "@/components/features/tasks/categoryStyle";
-import { adminNav, isActive, sidebarNav } from "./nav";
+import { isActive, sidebarNav } from "./nav";
 import { Logo } from "./Logo";
 
 interface Props {
@@ -16,14 +16,13 @@ interface Props {
   categories: Category[];
   teammates: Person[];
   unread: number;
-  isAdmin?: boolean;
 }
 
 /**
  * Tablet (768–1199px): icon-only rail.  Desktop (≥1200px): full sidebar with categories and team.
  * Hidden on phones, where MobileTabBar takes over.
  */
-export function WebSidebar({ me, categories, teammates, unread, isAdmin = false }: Props) {
+export function WebSidebar({ me, categories, teammates, unread }: Props) {
   const pathname = usePathname();
 
   return (
@@ -34,7 +33,7 @@ export function WebSidebar({ me, categories, teammates, unread, isAdmin = false 
       </Link>
 
       <nav aria-label="เมนูหลัก" className="flex flex-col gap-1">
-        {(isAdmin ? [...sidebarNav, adminNav] : sidebarNav).map((item) => {
+        {sidebarNav.map((item) => {
           const active = isActive(item, pathname);
           return (
             <Link

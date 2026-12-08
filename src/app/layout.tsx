@@ -19,6 +19,7 @@ export const metadata: Metadata = {
   title: { default: "Mochi Do", template: "%s · Mochi Do" },
   description: "To-do list น่ารัก ๆ สำหรับจัดการงานของคุณและเพื่อนในทีม",
   applicationName: "Mochi Do",
+  manifest: "/app.webmanifest",
   appleWebApp: { capable: true, title: "Mochi Do", statusBarStyle: "default" },
   icons: {
     icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }],

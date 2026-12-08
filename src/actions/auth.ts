@@ -94,3 +94,10 @@ export async function logout(): Promise<void> {
   await supabase.auth.signOut();
   redirect("/login");
 }
+
+/** Sign out from the admin app and stay in it (back to the admin sign-in page). */
+export async function adminLogout(): Promise<void> {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  redirect("/admin/login");
+}

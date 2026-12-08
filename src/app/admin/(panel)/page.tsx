@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { AdminUsers } from "@/components/features/admin/AdminUsers";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { cn } from "@/components/ui/cn";
@@ -7,7 +6,7 @@ import { Card, EmptyState, StatCard } from "@/components/ui/Feedback";
 import { getAdminData } from "@/lib/data/admin";
 import { isAdmin, requireProfile } from "@/lib/data/session";
 
-export const metadata: Metadata = { title: "แอดมิน" };
+export const metadata: Metadata = { title: "แดชบอร์ด" };
 export const dynamic = "force-dynamic";
 
 const dayLabel = (day: string) => String(Number(day.slice(8, 10)));
@@ -15,13 +14,14 @@ const dayLabel = (day: string) => String(Number(day.slice(8, 10)));
 /** Admin dashboard: users, activity and popular categories across the whole app. Admins only. */
 export default async function AdminPage() {
   const me = await requireProfile();
-  if (!(await isAdmin())) notFound();
+  // The layout shows "no access" to non-admins; don't even load the data for them.
+  if (!(await isAdmin())) return null;
 
   const data = await getAdminData();
   if (!data.ok) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title="แอดมิน" />
+        <PageHeader title="แดชบอร์ดแอดมิน" />
         <Card>
           <EmptyState title="ยังแสดงข้อมูลไม่ได้" body={data.message} />
         </Card>
@@ -36,7 +36,7 @@ export default async function AdminPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="แอดมิน" subtitle="ภาพรวมผู้ใช้ทั้งหมดของ Mochi Do" />
+      <PageHeader title="แดชบอร์ดแอดมิน" subtitle="ภาพรวมผู้ใช้ทั้งหมดของ Mochi Do" />
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatCard label="ผู้ใช้ทั้งหมด" value={o.totalUsers} tone="lavender" hint={`ใหม่ ${o.newUsers7d} คนใน 7 วัน`} />
