@@ -1,9 +1,2 @@
-import type { Metadata } from "next";
-import { SignupForm } from "@/components/features/auth/AuthForms";
-
-export const metadata: Metadata = { title: "สมัครสมาชิก" };
-
-export default async function SignupPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const { next } = await searchParams;
-  return <SignupForm next={next} />;
-}
+// หน้าจอจริงอยู่ที่ src/screens/auth/SignupScreen.tsx
+export { default, metadata } from "@/screens/auth/SignupScreen";

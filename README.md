@@ -136,18 +136,22 @@ npm run dev
 │  └─ config.toml            สำหรับ Supabase CLI (ไม่บังคับ)
 └─ src/
    ├─ middleware.ts          refresh session + กันหน้าที่ต้องล็อกอิน
-   ├─ app/                   ── หน้าเว็บ (routing) ──
-   │  ├─ (auth)/             login · signup · reset-password (layout มีแผงแบรนด์บนจอใหญ่)
-   │  ├─ (app)/              หน้าหลังล็อกอิน ใช้ layout ร่วม (sidebar / tab bar)
-   │  │  ├─ dashboard/       หน้าแรก
-   │  │  ├─ tasks/           รายการงาน · new/ เพิ่มงาน · [id]/ รายละเอียดงาน
-   │  │  ├─ calendar/        ปฏิทิน
-   │  │  ├─ reports/         สรุปผล
-   │  │  ├─ notifications/   การแจ้งเตือน
-   │  │  └─ settings/        profile · categories · notifications · team
-   │  ├─ welcome/ invite/ setup/ offline/ auth/callback/
-   │  ├─ layout.tsx          ฟอนต์ Mali + Anuphan, metadata, ToastProvider
-   │  └─ manifest.ts         PWA manifest
+   ├─ screens/               ── หน้าต่างๆ ของแอป (เปิดที่นี่ที่เดียวเห็นทุกหน้า) ──
+   │  ├─ main/               DashboardScreen · CalendarScreen · ReportsScreen · NotificationsScreen
+   │  ├─ tasks/              TasksScreen (รายการงาน) · NewTaskScreen · TaskDetailScreen
+   │  ├─ settings/           SettingsScreen · Profile · Category · NotificationSettings · TeamSettings
+   │  ├─ auth/               LoginScreen · SignupScreen · ResetPasswordScreen · WelcomeScreen
+   │  ├─ team/               InviteScreen (คำเชิญทางอีเมล) · JoinScreen (ลิงก์/โค้ดเข้าทีม)
+   │  ├─ admin/              AdminDashboardScreen · AdminLoginScreen
+   │  └─ general/            OfflineScreen · PrivacyScreen · SetupScreen
+   ├─ app/                   ── routing ของ Next.js: ชื่อโฟลเดอร์ = URL ──
+   │                         page.tsx แต่ละไฟล์มีแค่บรรทัดเดียวที่ชี้ไปหน้าใน screens/
+   │                         เช่น app/(app)/dashboard/page.tsx → /dashboard → screens/main/DashboardScreen.tsx
+   │  ├─ (auth)/             กลุ่มหน้าล็อกอิน (วงเล็บ = จัดกลุ่ม ไม่อยู่ใน URL) layout มีแผงแบรนด์บนจอใหญ่
+   │  ├─ (app)/              กลุ่มหน้าหลังล็อกอิน ใช้ layout ร่วม (sidebar / tab bar)
+   │  ├─ admin/              แอปแอดมินที่ /admin
+   │  ├─ welcome/ invite/ join/ setup/ offline/ privacy/ auth/callback/
+   │  └─ layout.tsx          ฟอนต์ Mali + Anuphan, metadata, ToastProvider
    ├─ actions/               ── หลังบ้าน: Server Actions (เขียนข้อมูล) ──
    │                         auth · tasks · settings — ตรวจ input ด้วย zod ทุกครั้ง
    ├─ lib/
