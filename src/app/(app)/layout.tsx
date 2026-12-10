@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import type { ReactNode } from "react";
 import { AddTaskFab, MobileHeader, MobileTabBar } from "@/components/layout/MobileNav";
 import { InstallBanner } from "@/components/layout/Pwa";
@@ -21,8 +22,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     listCategories(me.id),
     listTeammates(me.id),
     countUnread(me.id),
-    markSeen(),
   ]);
+  after(markSeen);
 
   return (
     <div className="flex min-h-dvh">

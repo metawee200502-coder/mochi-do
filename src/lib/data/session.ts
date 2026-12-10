@@ -11,9 +11,10 @@ import { isTheme } from "@/styles/tokens";
  */
 export const requireProfile = cache(async (): Promise<Profile> => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims checks the token signature locally (no request to Supabase Auth when the project uses
+  // asymmetric JWT keys); the middleware has already validated and refreshed the session.
+  const { data: auth } = await supabase.auth.getClaims();
+  const user = auth?.claims ? { id: auth.claims.sub, email: auth.claims.email } : null;
   if (!user) redirect("/login");
 
   const { data, error } = await supabase

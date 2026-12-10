@@ -1,15 +1,16 @@
 import "server-only";
+import { cache } from "react";
 import type { Person } from "@/lib/domain/types";
 import { createClient } from "@/lib/supabase/server";
 import { PERSON_COLUMNS, toPerson, type PersonRow } from "./mappers";
 
-/** Everyone the user shares a team with (RLS only returns those), excluding the user. */
-export async function listTeammates(userId: string): Promise<Person[]> {
+/** Everyone the user shares a team with (RLS only returns those), excluding the user. Cached per request. */
+export const listTeammates = cache(async (userId: string): Promise<Person[]> => {
   const supabase = await createClient();
   const { data, error } = await supabase.from("profiles").select(PERSON_COLUMNS).neq("id", userId).order("nickname");
   if (error) throw new Error(`โหลดรายชื่อเพื่อนไม่สำเร็จ: ${error.message}`);
   return (data as PersonRow[]).map(toPerson);
-}
+});
 
 export interface TeamView {
   id: string;

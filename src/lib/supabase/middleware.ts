@@ -49,10 +49,10 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // Do not run code between createServerClient and getUser(): it keeps the session in sync.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Do not run code between createServerClient and getClaims(): it keeps the session in sync.
+  // getClaims refreshes an expired session and verifies the JWT signature (locally with asymmetric keys).
+  const { data: auth } = await supabase.auth.getClaims();
+  const user = auth?.claims ?? null;
 
   if (!user && isAdminPath(path) && !isPublic(path)) {
     const url = request.nextUrl.clone();

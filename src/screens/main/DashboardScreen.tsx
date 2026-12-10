@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AddTaskButton } from "@/components/features/tasks/AddTaskButton";
 import { categoryDot } from "@/components/features/tasks/categoryStyle";
-import { parseTaskFilters } from "@/components/features/tasks/filters";
+import { activeFilterCount, parseTaskFilters } from "@/components/features/tasks/filters";
 import { DueLabel } from "@/components/features/tasks/TaskBits";
 import { TaskList } from "@/components/features/tasks/TaskList";
 import { TaskToolbar } from "@/components/features/tasks/TaskToolbar";
@@ -31,12 +31,14 @@ function greeting(tz: string) {
 export default async function DashboardScreen({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const me = await requireProfile();
   const filters = parseTaskFilters(await searchParams);
-  const [all, filtered, categories, teammates] = await Promise.all([
+  const hasFilters = activeFilterCount(filters) > 0 || Boolean(filters.q);
+  const [all, filteredOrNull, categories, teammates] = await Promise.all([
     listTasks(me.id, {}, me.timezone),
-    listTasks(me.id, filters, me.timezone),
+    hasFilters ? listTasks(me.id, filters, me.timezone) : null,
     listCategories(me.id),
     listTeammates(me.id),
   ]);
+  const filtered = filteredOrNull ?? all;
 
   const now = new Date();
   const open = all.filter((t) => t.status !== "done");
